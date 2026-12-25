@@ -1,0 +1,360 @@
+<dashboard version="2" theme="dark">
+    <label>Together</label>
+    <description>Two rules that always fire within the same 5 minutes tell the same story: keep one, or join them.</description>
+    <definition><![CDATA[
+{
+  "title": "Rules that fire together",
+  "description": "Two rules that always fire within the same 5 minutes tell the same story: keep one, or join them.",
+  "visualizations": {
+    "viz_01": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/alert_noise_finder_for_splunk/tabs/overview_off.svg",
+        "preserveAspectRatio": true
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/alert_noise_finder_for_splunk/overview",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "viz_02": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/alert_noise_finder_for_splunk/tabs/rhythm_off.svg",
+        "preserveAspectRatio": true
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/alert_noise_finder_for_splunk/rhythm",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "viz_03": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/alert_noise_finder_for_splunk/tabs/together_on.svg",
+        "preserveAspectRatio": true
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/alert_noise_finder_for_splunk/together",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "viz_04": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/alert_noise_finder_for_splunk/tabs/sources_off.svg",
+        "preserveAspectRatio": true
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/alert_noise_finder_for_splunk/sources",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "viz_05": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/alert_noise_finder_for_splunk/tabs/guide_off.svg",
+        "preserveAspectRatio": true
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/alert_noise_finder_for_splunk/guide",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "viz_06": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "rx": 10
+      }
+    },
+    "viz_07": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/alert_noise_finder_for_splunk/icons/app_flow.svg",
+        "preserveAspectRatio": true
+      }
+    },
+    "viz_08": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "## Rules that fire together\nTwo rules that always fire within the same 5 minutes tell the same story: keep one, or join them.",
+        "fontColor": "#E6E9EE",
+        "backgroundColor": "transparent",
+        "fontSize": "default"
+      }
+    },
+    "viz_09": {
+      "type": "splunk.bar",
+      "options": {
+        "backgroundColor": "#171A20",
+        "legendDisplay": "off",
+        "xAxisTitleVisibility": "hide",
+        "yAxisTitleVisibility": "hide",
+        "showYMajorGridLines": true,
+        "seriesColors": [
+          "#7A3FF2"
+        ],
+        "dataValuesDisplay": "all"
+      },
+      "dataSources": {
+        "primary": "s1"
+      },
+      "title": "Strongest links (%)"
+    },
+    "viz_10": {
+      "type": "splunk.table",
+      "options": {
+        "backgroundColor": "#171A20",
+        "tableFormat": {
+          "rowBackgroundColors": "> table | seriesByIndex(0) | pick(rowBg)",
+          "headerBackgroundColor": "#1F242D",
+          "headerColor": "#E6E9EE"
+        },
+        "columnFormat": {
+          "Rule": {
+            "width": 230
+          },
+          "Fires with": {
+            "width": 260
+          },
+          "Alerts": {
+            "width": 80
+          }
+        },
+        "count": 10,
+        "showInternalFields": false,
+        "font": "proportional"
+      },
+      "dataSources": {
+        "primary": "s2"
+      },
+      "title": "Pairs",
+      "context": {
+        "rowBg": [
+          "#171A20",
+          "#1A1E25"
+        ]
+      }
+    }
+  },
+  "dataSources": {
+    "base": {
+      "type": "ds.search",
+      "name": "base",
+      "options": {
+        "query": "`an_fires`\n| bin _time span=5m\n| stats count as c by _time alert\n| eventstats count as total by alert\n| eval other=alert, other_total=total\n| join max=0 _time\n    [ search `an_fires`\n    | bin _time span=5m\n    | stats count as c2 by _time alert\n    | rename alert AS partner\n    | table _time partner ]\n| where alert!=partner\n| stats count as n max(total) as total by alert partner\n| eval share=round(100*n/total)\n| where n>=5 AND share>=50",
+        "queryParameters": {
+          "earliest": "$t$",
+          "latest": "now"
+        }
+      }
+    },
+    "s1": {
+      "type": "ds.chain",
+      "name": "s1",
+      "options": {
+        "extend": "base",
+        "query": "| sort 10 - share\n| eval pair=alert.\" + \".partner\n| table pair share"
+      }
+    },
+    "s2": {
+      "type": "ds.chain",
+      "name": "s2",
+      "options": {
+        "extend": "base",
+        "query": "| sort 200 - share, - n\n| table alert partner share n total\n| rename alert AS \"Rule\", partner AS \"Fires with\", share AS \"Together (%)\", n AS \"Alerts\", total AS \"Slots\""
+      }
+    }
+  },
+  "inputs": {
+    "in_time": {
+      "type": "input.dropdown",
+      "title": "Period",
+      "options": {
+        "token": "t",
+        "defaultValue": "-14d@d",
+        "items": [
+          {
+            "label": "Last 4 hours",
+            "value": "-4h@m"
+          },
+          {
+            "label": "Last 24 hours",
+            "value": "-24h@h"
+          },
+          {
+            "label": "Last 7 days",
+            "value": "-7d@h"
+          },
+          {
+            "label": "Last 14 days",
+            "value": "-14d@d"
+          },
+          {
+            "label": "Last 30 days",
+            "value": "-30d@d"
+          }
+        ]
+      }
+    }
+  },
+  "defaults": {
+    "tokens": {
+      "default": {
+        "node": {
+          "value": "*"
+        },
+        "t": {
+          "value": "-14d@d"
+        }
+      }
+    }
+  },
+  "layout": {
+    "type": "absolute",
+    "options": {
+      "width": 1440,
+      "height": 500,
+      "display": "auto",
+      "backgroundColor": "#0E1014",
+      "showTitleAndDescription": false
+    },
+    "structure": [
+      {
+        "item": "viz_01",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 14,
+          "w": 102,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_02",
+        "type": "block",
+        "position": {
+          "x": 130,
+          "y": 14,
+          "w": 110,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_03",
+        "type": "block",
+        "position": {
+          "x": 248,
+          "y": 14,
+          "w": 126,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_04",
+        "type": "block",
+        "position": {
+          "x": 382,
+          "y": 14,
+          "w": 118,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_05",
+        "type": "block",
+        "position": {
+          "x": 508,
+          "y": 14,
+          "w": 102,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_06",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 66,
+          "w": 1400,
+          "h": 84
+        }
+      },
+      {
+        "item": "viz_07",
+        "type": "block",
+        "position": {
+          "x": 36,
+          "y": 80,
+          "w": 56,
+          "h": 56
+        }
+      },
+      {
+        "item": "viz_08",
+        "type": "block",
+        "position": {
+          "x": 104,
+          "y": 72,
+          "w": 1290,
+          "h": 74
+        }
+      },
+      {
+        "item": "viz_09",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 166,
+          "w": 690,
+          "h": 300
+        }
+      },
+      {
+        "item": "viz_10",
+        "type": "block",
+        "position": {
+          "x": 720,
+          "y": 166,
+          "w": 700,
+          "h": 300
+        }
+      }
+    ],
+    "globalInputs": [
+      "in_time"
+    ]
+  }
+}
+    ]]></definition>
+    <meta type="hiddenElements"><![CDATA[
+{"hideEdit": false, "hideOpenInSearch": false, "hideExport": false}
+    ]]></meta>
+</dashboard>

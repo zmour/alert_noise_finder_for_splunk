@@ -1,0 +1,10 @@
+<nav search_view="search" color="#7A3FF2">
+    <view name="overview" default="true" />
+    <view name="rhythm" />
+    <view name="together" />
+    <view name="sources" />
+    <view name="guide" />
+    <view name="reports" />
+    <view name="alerts" />
+    <view name="search" />
+</nav>
